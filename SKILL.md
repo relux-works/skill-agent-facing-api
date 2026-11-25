@@ -468,6 +468,9 @@ Without altering the frozen `composable-query.v1` contract (`156/156` checks int
   - `MutationError` carries `AllowedValues []string` (`allowed_values`) and `Hint string` (`hint`), populated automatically on enum validation failures so agents self-correct in zero extra round-trips.
 - **Optional default format in Cobra (`cobraext/options.go`):**
   - `QueryCommandWithOptions`, `MutateCommandWithOptions`, `SearchCommandWithOptions`, and `AddCommandsWithOptions` accept `CommandOptions{DefaultFormat: "compact"}` so `--format` defaults to `compact` while preserving legacy required-flag behavior on `QueryCommand` / `MutateCommand`.
+- **Self-describing Progressive Playbook Discovery (`guide.go`):**
+  - Register concise English operating instructions per topic via `Schema.Guide(topic, GuideTopic{Purpose, WhenToUse, Rules, Workflows, AntiPatterns})`.
+  - `schema()` automatically surfaces only a lightweight `guides` table of contents (`how_to_fetch` + topic summaries) to preserve token budgets; agents then fetch full playbooks on demand via `guide()` or `guide(topic="NAME")`, or render compact English Markdown with `RenderGuideMarkdown(...)`.
 
 ---
 

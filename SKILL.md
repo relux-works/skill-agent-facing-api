@@ -455,6 +455,20 @@ The frozen identifiers, grammar, limits, result shapes, and conformance vectors
 live in [`references/composable-query-expressions.md`](references/composable-query-expressions.md)
 and [`references/composable-query-expression-vectors.json`](references/composable-query-expression-vectors.json).
 
+#### Additive Backend & Remote CLI Helpers (`agentquery` & `cobraext`)
+
+Without altering the frozen `composable-query.v1` contract (`156/156` checks intact), `agentquery` also provides additive helpers for standalone rule engines and thin HTTP/gRPC CLI clients:
+
+- **Standalone predicates & dotted paths (`predicate_ext.go`):**
+  - `ParsePredicate(expr, limits) (*Expression, error)` parses a standalone predicate expression under `QueryLimits` without wrapping in `"op() where "`.
+  - `ParseQualifiedPredicate(expr, limits)` / `NormalizeQualifiedField("dim.field")` rewrites ergonomic dotted paths (`taskboard.state`, `knowledge.props.owner`) outside string literals into canonical `dim__field` identifiers.
+- **Transport-agnostic CLI DSL parser:**
+  - `ParseDSLCall(input, limits) (DSLCall, error)` parses a single call with positional args, named `key=value` args, dotted-path `where`, `sortOrder`, `groupBy`, `skip`, `take`, and `{ fields }` for remote HTTP/gRPC CLIs.
+- **Structured recovery hints on refusals (`MutationError`):**
+  - `MutationError` carries `AllowedValues []string` (`allowed_values`) and `Hint string` (`hint`), populated automatically on enum validation failures so agents self-correct in zero extra round-trips.
+- **Optional default format in Cobra (`cobraext/options.go`):**
+  - `QueryCommandWithOptions`, `MutateCommandWithOptions`, `SearchCommandWithOptions`, and `AddCommandsWithOptions` accept `CommandOptions{DefaultFormat: "compact"}` so `--format` defaults to `compact` while preserving legacy required-flag behavior on `QueryCommand` / `MutateCommand`.
+
 ---
 
 ## Measuring Success

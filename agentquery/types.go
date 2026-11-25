@@ -166,9 +166,11 @@ type MutationResult struct {
 // MutationError describes a validation or domain error from a mutation.
 // Field pinpoints which input argument caused the error (empty for general errors).
 type MutationError struct {
-	Field   string `json:"field,omitempty"`
-	Message string `json:"message"`
-	Code    string `json:"code,omitempty"`
+	Field         string   `json:"field,omitempty"`
+	Message       string   `json:"message"`
+	Code          string   `json:"code,omitempty"`
+	AllowedValues []string `json:"allowed_values,omitempty"`
+	Hint          string   `json:"hint,omitempty"`
 }
 
 // MutationMetadata extends OperationMetadata with mutation-specific annotations.

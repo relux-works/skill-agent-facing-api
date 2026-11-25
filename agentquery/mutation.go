@@ -154,10 +154,13 @@ func validateMutationArgs(argMap map[string]string, args []Arg, params []Paramet
 					}
 				}
 				if !valid {
+					allowed := append([]string(nil), p.Enum...)
 					errs = append(errs, MutationError{
-						Field:   p.Name,
-						Message: fmt.Sprintf("invalid value %q for %s, must be one of: %s", val, p.Name, strings.Join(p.Enum, ", ")),
-						Code:    ErrInvalidValue,
+						Field:         p.Name,
+						Message:       fmt.Sprintf("invalid value %q for %s, must be one of: %s", val, p.Name, strings.Join(p.Enum, ", ")),
+						Code:          ErrInvalidValue,
+						AllowedValues: allowed,
+						Hint:          fmt.Sprintf("use one of: %s", strings.Join(allowed, ", ")),
 					})
 				}
 			}

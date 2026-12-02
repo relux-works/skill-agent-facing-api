@@ -1,6 +1,6 @@
 # Agent-Facing API
 
-Design pattern for building agent-optimized CLI query layers. Two-layer read approach that minimizes token overhead without adding infrastructure.
+Design pattern and Go library (`agentquery`) for building agent-optimized CLI query, search, mutation, and self-describing guide layers with minimal token overhead and no extra infrastructure.
 
 ## The Problem
 
@@ -8,7 +8,7 @@ CLI tools built for humans produce verbose, formatted output with ANSI colors, a
 
 ## The Solution
 
-Two read layers on top of your existing CLI:
+Three agent-facing layers on top of your existing CLI:
 
 | Layer | Purpose | Output | Example |
 |-------|---------|--------|---------|
@@ -53,7 +53,7 @@ The `--format` flag (required on CLI commands) controls output serialization:
 | `json` | `HumanReadable` | Standard JSON | Baseline |
 | `compact` / `llm` | `LLMReadable` | Compact tabular text | ~30-50% fewer tokens |
 
-Format is a **caller decision** (transport concern), not a schema setting. The same CLI tool serves different consumers: agents pass `--format compact`, TUI apps and humans pass `--format json`.
+Format is a **caller decision** (transport concern), not a schema setting. The same CLI tool serves different consumers: agents pass `--format compact`, TUI apps and humans pass `--format json`. For agent-first CLIs that want an opt-in default while preserving `--format` overrides, `cobraext` provides `AddCommandsWithOptions` / `QueryCommandWithOptions` / `MutateCommandWithOptions` / `SearchCommandWithOptions` with `CommandOptions{DefaultFormat: "compact"}`.
 
 **Compact output examples:**
 
@@ -216,13 +216,42 @@ func myHandler(ctx agentquery.MutationContext[Item]) (any, error) {
 }
 ```
 
+## Additive Backend, Remote CLI & Guide Helpers
+
+Without altering the frozen `composable-query.v1` contract, `agentquery` and `cobraext` include additive helpers for standalone rule engines, thin remote HTTP/gRPC CLIs, and progressive agent playbooks:
+
+- **Standalone predicates & dotted paths (`agentquery/predicate_ext.go`):**
+  - `ParsePredicate(expr, limits)` parses a standalone `composable-query.v1` predicate without an `"op() where "` wrapper.
+  - `ParseQualifiedPredicate(expr, limits)`, `NormalizeQualifiedField("dim.field")`, and `NormalizeQualifiedExpression(expr)` rewrite dotted paths (`taskboard.state`, `knowledge.props.owner`) outside string literals into canonical `dim__field` identifiers.
+- **Transport-agnostic CLI DSL parser:**
+  - `ParseDSLCall(input, limits)` parses a single call (positional args, `key=value` args, dotted-path `where`/`sortOrder`/`groupBy`, `skip`, `take`, `{ fields }`) into a `DSLCall` struct for remote HTTP/gRPC CLI clients.
+- **Structured recovery hints on mutation refusals:**
+  - `MutationError` carries `AllowedValues` (`allowed_values`) and `Hint` (`hint`), populated automatically on enum validation failures so agents self-correct without extra round-trips.
+- **Opt-in CLI `--format` defaults (`agentquery/cobraext/options.go`):**
+  - `AddCommandsWithOptions`, `QueryCommandWithOptions`, `MutateCommandWithOptions`, and `SearchCommandWithOptions` accept `CommandOptions{DefaultFormat: "compact"}` while keeping `--format` required on the legacy constructors.
+- **Progressive playbook discovery (`agentquery/guide.go`):**
+  - Register concise operating instructions per topic via `Schema.Guide(topic, GuideTopic{Purpose, WhenToUse, Rules, Workflows, AntiPatterns})`.
+  - `schema()` exposes only a lightweight `guides` table of contents (`GuideTOC`) to protect context budgets; agents fetch full instructions on demand via the auto-registered `guide()` or `guide(topic="NAME")` operation, or CLIs can render Markdown with `RenderGuideMarkdown(...)`.
+
+```go
+schema.Guide("release", agentquery.GuideTopic{
+    Purpose: "Verify and ship release deliverables",
+    Rules:   []string{"Never mark shipped before tests pass"},
+    Workflows: []agentquery.GuideWorkflow{{
+        Name:  "ship",
+        Steps: []string{`mytool m 'ship(REL-1)' --confirm`},
+    }},
+})
+// schema() exposes guides TOC; agents call guide(topic="release") on demand.
+```
+
 ## AI Agent Skill Setup
 
-This repo is a skill for AI coding agents (Claude Code, Codex CLI, and similar tools).
+This repo is packaged as an AI agent skill (`SKILL.md` + `agent-skill.json` for Haligward / Curator, Claude Code, Codex CLI, and compatible harnesses).
 
 ```bash
 # Clone
-git clone <repo-url> ~/src/skill-agent-facing-api
+git clone https://github.com/relux-works/skill-agent-facing-api.git ~/src/skill-agent-facing-api
 
 # Symlink for Claude Code
 mkdir -p ~/.claude/skills

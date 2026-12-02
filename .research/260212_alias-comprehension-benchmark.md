@@ -358,7 +358,7 @@ The real savings come from schema-once (eliminating repeated keys), not from abb
 
 ## 8. Test Artifacts
 
-Test files: `/Users/aagrigore1/src/skill-agent-facing-api/.research/comprehension-tests/`
+Test files: `.research/comprehension-tests/`
 - `level-{1,2,3}-aliases.txt` — abbreviated data with dictionary
 - `level-{1,2,3}-full.txt` — control group (full field names)
 - `level-{1,2,3}-questions.txt` — 10 questions per level

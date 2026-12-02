@@ -1,7 +1,7 @@
 # Context Efficiency Comparison: MCP vs Mini-Query DSL vs Board Grep
 
 **Date:** 2026-02-11
-**Board:** `/Users/aagrigore1/src/skill-project-management/.task-board/`
+**Board:** `~/src/skill-project-management/.task-board/`
 **Board size:** 18 epics, 69 stories, 244 tasks, 15 bugs (346 elements total)
 
 ---

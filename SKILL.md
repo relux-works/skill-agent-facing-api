@@ -1,6 +1,6 @@
 ---
 name: agent-facing-api
-description: Design pattern for building agent-optimized CLI query layers. Two-layer approach — mini-query DSL for structured reads (field projection, batching) + scoped grep for full-text search. Minimizes token overhead, eliminates MCP session cost.
+description: Design pattern and Go library for agent-optimized CLI tools. Three-layer approach — mini-query DSL for structured reads (field projection, composable predicates, batching), scoped grep for full-text search, and DSL mutations for writes, plus progressive guide() playbooks. Minimizes token overhead and eliminates MCP session cost.
 ---
 
 # Agent-Facing API Pattern
@@ -138,11 +138,11 @@ mytool q 'schema()'
 }
 ```
 
-Operation metadata is optional and backwards compatible — operations registered with plain `Operation()` still work, they just won't appear in `operationMetadata`.
+Operation metadata is optional and backwards compatible — operations registered with plain `Operation()` still work, they just won't appear in `operationMetadata`. When playbooks are registered with `Schema.Guide(...)`, `schema()` also includes a compact `guides` TOC pointing agents to `guide()` / `guide(topic="NAME")` for progressive disclosure.
 
 ### Output Modes
 
-The `--format` flag is **required** on CLI commands — the caller explicitly chooses the output format:
+The `--format` flag is **required** by default on CLI commands — the caller explicitly chooses the output format (for agent-first CLIs, `cobraext.*WithOptions(..., CommandOptions{DefaultFormat: "compact"})` makes `--format` optional with an explicit default):
 
 | Flag | Mode | Format | Use case |
 |------|------|--------|----------|
@@ -297,7 +297,7 @@ func myHandler(ctx agentquery.MutationContext[Item]) (any, error) {
 
 ### Mutation Validation (Two Layers)
 
-1. **Framework (Layer 1)** — rejects unknown named arguments and unexpected positional fragments, then validates required params and enum constraints from `MutationMetadata` before calling the handler. Errors identify the argument with stable codes such as `UNKNOWN_ARGUMENT` and `UNEXPECTED_ARGUMENT`.
+1. **Framework (Layer 1)** — rejects unknown named arguments and unexpected positional fragments, then validates required params and enum constraints from `MutationMetadata` before calling the handler. Errors identify the argument with stable codes (`UNKNOWN_ARGUMENT`, `UNEXPECTED_ARGUMENT`, `INVALID_VALUE`) and populate `AllowedValues` + `Hint` automatically on enum failures so agents self-correct in one turn.
 2. **Domain (Layer 2)** — business logic validation inside the handler itself (e.g., "cannot delete item with children").
 
 ### Schema Introspection with Mutations
@@ -461,7 +461,7 @@ Without altering the frozen `composable-query.v1` contract (`156/156` checks int
 
 - **Standalone predicates & dotted paths (`predicate_ext.go`):**
   - `ParsePredicate(expr, limits) (*Expression, error)` parses a standalone predicate expression under `QueryLimits` without wrapping in `"op() where "`.
-  - `ParseQualifiedPredicate(expr, limits)` / `NormalizeQualifiedField("dim.field")` rewrites ergonomic dotted paths (`taskboard.state`, `knowledge.props.owner`) outside string literals into canonical `dim__field` identifiers.
+  - `ParseQualifiedPredicate(expr, limits)`, `NormalizeQualifiedField("dim.field")`, and `NormalizeQualifiedExpression(expr)` rewrite ergonomic dotted paths (`taskboard.state`, `knowledge.props.owner`) outside string literals into canonical `dim__field` identifiers.
 - **Transport-agnostic CLI DSL parser:**
   - `ParseDSLCall(input, limits) (DSLCall, error)` parses a single call with positional args, named `key=value` args, dotted-path `where`, `sortOrder`, `groupBy`, `skip`, `take`, and `{ fields }` for remote HTTP/gRPC CLIs.
 - **Structured recovery hints on refusals (`MutationError`):**

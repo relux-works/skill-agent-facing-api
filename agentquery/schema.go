@@ -25,7 +25,7 @@ type Schema[T any] struct {
 	sortFieldNames    []string                       // sort field names in registration order
 	mutations         map[string]MutationHandler[T]  // registered mutation handlers
 	mutationMetadata  map[string]MutationMetadata    // optional metadata for mutations
-	guides            map[string]GuideTopic          // optional self-describing agent guides (SLAT-043)
+	guides            map[string]GuideTopic          // optional self-describing agent guides
 	guideOrder        []string                       // guide topics in registration order
 	queryLimits       QueryLimits
 	querySealed       bool

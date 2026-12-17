@@ -1,3 +1,5 @@
+> **DEPRECATED & ARCHIVED:** This repository has been superseded by [`relux-works/agentic-query`](https://github.com/relux-works/agentic-query) (clean-room specification, shared cross-language conformance vectors, and dual Go + Rust SDKs). No further updates will be published here.
+
 # Agent-Facing API
 
 Design pattern and Go library (`agentquery`) for building agent-optimized CLI query, search, mutation, and self-describing guide layers with minimal token overhead and no extra infrastructure.
